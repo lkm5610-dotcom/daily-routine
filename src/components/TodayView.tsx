@@ -67,6 +67,10 @@ export function TodayView() {
           : {
               ...h,
               checkedToday: date === data.today ? done : h.checkedToday,
+              // 오늘 체크는 연속 기록도 즉시 반영 (서버 재계산 결과로 곧 덮어씀)
+              ...(date === data.today && done !== h.checkedToday
+                ? { current: Math.max(0, h.current + (done ? 1 : -1)), best: Math.max(h.best, h.current + (done ? 1 : 0)) }
+                : {}),
               recent: h.recent.map((r) => (r.date === date ? { ...r, checked: done } : r)),
             },
       ),
