@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { HabitWithStats, HeatmapDay } from "@/lib/types";
 import { DAY_LABELS, api, Card, Spinner } from "./ui";
 
@@ -23,10 +23,17 @@ function cellColor(d: HeatmapDay | null) {
 export function StatsView() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const heatmapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     api<Stats>("/api/stats").then(setStats).catch((e) => setError(e.message));
   }, []);
+
+  // 좁은 화면에서는 히트맵이 가로로 넘치므로 가장 최근 주(오른쪽 끝)가 보이도록 스크롤
+  useEffect(() => {
+    const el = heatmapRef.current;
+    if (el) el.scrollLeft = el.scrollWidth;
+  }, [stats]);
 
   if (!stats) return error ? <p className="text-red-500">{error}</p> : <Spinner />;
 
@@ -56,8 +63,8 @@ export function StatsView() {
 
       <Card>
         <h2 className="mb-3 font-bold">최근 20주 기록</h2>
-        <div className="flex gap-1 overflow-x-auto pb-1">
-          <div className="mr-1 flex flex-col gap-1 text-[10px] text-muted">
+        <div ref={heatmapRef} className="flex gap-1 overflow-x-auto pb-1">
+          <div className="sticky left-0 z-10 flex flex-col gap-1 bg-card pr-1 text-[10px] text-muted">
             {DAY_LABELS.map((d, i) => (
               <span key={d} className="h-3.5 leading-3.5">{i % 2 === 1 ? d : ""}</span>
             ))}
